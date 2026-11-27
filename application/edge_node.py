@@ -20,7 +20,10 @@ import numpy as np
 from scipy.stats import entropy as scipy_entropy
 from datetime import datetime, timezone
 
-import config
+try:
+    from application import config
+except ImportError:
+    import config
 
 logger = logging.getLogger(__name__)
 

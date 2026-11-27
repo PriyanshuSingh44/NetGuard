@@ -9,19 +9,27 @@ sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='repla
 sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8', errors='replace')
 
 import time
+import signal
 import logging
 import threading
 import argparse
 
-import config
-from edge_node import EdgeNode
+try:
+    from application import config
+    from application.edge_node import EdgeNode, set_capture_mode
+except ImportError:
+    import config
+    from edge_node import EdgeNode, set_capture_mode
 
 logger = logging.getLogger("main")
 
 
 def launch_aggregator():
     """Import and run the Flask-SocketIO aggregator in a background thread."""
-    from aggregator import socketio, app
+    try:
+        from application.aggregator import socketio, app
+    except ImportError:
+        from aggregator import socketio, app
     logger.info(f"Aggregator starting at http://127.0.0.1:{config.FLASK_PORT}")
     socketio.run(app, host=config.FLASK_HOST, port=config.FLASK_PORT, debug=False)
 
@@ -52,6 +60,7 @@ def main():
     config.FLASK_PORT   = args.port
     config.ACTIVE_MODEL = args.model
     config.CAPTURE_MODE = args.mode
+    set_capture_mode(args.mode)
 
     # ── In live mode: 1 node is enough — all nodes sniff the same NIC anyway.
     #    In simulated mode: default to NUM_EDGE_NODES (e.g. 5).
@@ -101,9 +110,16 @@ def main():
         print(f"       This is NORMAL — the model is learning what your network looks like.")
     print("   Press Ctrl+C to stop.\n")
 
+    stop_requested = threading.Event()
+
+    def _handle_sigterm(_signum, _frame):
+        stop_requested.set()
+
+    signal.signal(signal.SIGTERM, _handle_sigterm)
+
     try:
-        while True:
-            time.sleep(5)
+        while not stop_requested.is_set():
+            stop_requested.wait(5)
             alive = sum(1 for n in nodes if n.is_alive())
             sent  = sum(n.stats["sent"] for n in nodes)
             atk   = sum(n.stats["attacks_injected"] for n in nodes)
@@ -112,6 +128,8 @@ def main():
             else:
                 print(f"  ▶ Nodes alive: {alive}/{len(nodes)} | Windows sent: {sent} | Iface: {config.WIFI_INTERFACE}")
     except KeyboardInterrupt:
+        pass
+    finally:
         print("\n[STOP] Shutting down edge nodes...")
         for n in nodes:
             n.stop()

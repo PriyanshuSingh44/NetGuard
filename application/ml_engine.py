@@ -21,7 +21,10 @@ from sklearn.ensemble import IsolationForest
 from sklearn.neighbors import LocalOutlierFactor
 from sklearn.preprocessing import StandardScaler
 
-import config
+try:
+    from application import config
+except ImportError:
+    import config
 
 logger = logging.getLogger(__name__)
 

@@ -1,0 +1,2 @@
+"""NetGuard Lite application package."""
+

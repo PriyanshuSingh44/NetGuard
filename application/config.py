@@ -5,11 +5,17 @@ All tunable parameters are gathered here for easy experimentation.
 
 import os
 
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 # ─────────────────────────────────────────────
 # Capture Mode
 # ─────────────────────────────────────────────
-CAPTURE_MODE   = "simulated"    # "simulated" | "live"  (switchable via dashboard)
-WIFI_INTERFACE = "Wi-Fi"        # Windows NIC name for live capture (run: scapy ifaces)
+CAPTURE_MODE   = os.getenv("CAPTURE_MODE", "simulated")    # "simulated" | "live"  (switchable via dashboard)
+WIFI_INTERFACE = os.getenv("WIFI_INTERFACE", "Wi-Fi")       # Windows NIC name for live capture (run: scapy ifaces)
 
 # ─────────────────────────────────────────────
 # Edge Node Simulation Parameters
@@ -78,7 +84,7 @@ AUTOENCODER_CONFIG = {
     "threshold_pct": 95,        # Reconstruction error percentile for threshold
 }
 
-ACTIVE_MODEL = "IsolationForest"   # "IsolationForest" | "LOF" | "Autoencoder"
+ACTIVE_MODEL = os.getenv("ACTIVE_MODEL", "IsolationForest")   # "IsolationForest" | "LOF" | "Autoencoder"
 
 # ─────────────────────────────────────────────
 # Adaptive Thresholding
@@ -98,15 +104,15 @@ MIN_SAMPLES_FOR_TRAIN   = 80    # Minimum samples before first train (must be < 
 # ─────────────────────────────────────────────
 # Flask Dashboard
 # ─────────────────────────────────────────────
-FLASK_HOST  = "0.0.0.0"
-FLASK_PORT  = 5000
+FLASK_HOST  = os.getenv("FLASK_HOST", "0.0.0.0")
+FLASK_PORT  = int(os.getenv("FLASK_PORT", "5000"))
 SECRET_KEY  = os.getenv("SECRET_KEY", "wifi-anomaly-secret-2024")
 MAX_ALERTS_STORED = 200         # Keep last N alerts in memory
 
 # ─────────────────────────────────────────────
 # Logging
 # ─────────────────────────────────────────────
-LOG_LEVEL = "INFO"
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 LOG_FILE  = "logs/system.log"
 DATA_DIR  = "data"
 MODEL_DIR = "models"

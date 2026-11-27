@@ -13,9 +13,14 @@ from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
 from flask_socketio import SocketIO
 
-import config
-from ml_engine import AnomalyEngine
-from edge_node import set_capture_mode, get_capture_mode, get_capture_iface
+try:
+    from application import config
+    from application.ml_engine import AnomalyEngine
+    from application.edge_node import set_capture_mode, get_capture_mode, get_capture_iface
+except ImportError:
+    import config
+    from ml_engine import AnomalyEngine
+    from edge_node import set_capture_mode, get_capture_mode, get_capture_iface
 
 # ─────────────────────────────────────────────
 os.makedirs("logs", exist_ok=True)
@@ -31,7 +36,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("aggregator")
 
-app = Flask(__name__, template_folder="templates")
+app = Flask(__name__, template_folder=os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates"))
 app.config["SECRET_KEY"] = config.SECRET_KEY
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 socketio = SocketIO(app, cors_allowed_origins="*", async_mode="eventlet")
