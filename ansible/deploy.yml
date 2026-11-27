@@ -1,7 +1,4 @@
 ---
-# NetGuard — Single-Server Deployment Playbook
-# Run with: ansible-playbook -i inventory.ini deploy.yml
-
 - name: Deploy NetGuard on Ubuntu Server
   hosts: netguard_server
   become: true
@@ -12,13 +9,11 @@
     app_secret_key: "{{ lookup('env', 'NETGUARD_SECRET_KEY') | default('change-this-secret-key', true) }}"
 
   tasks:
-    # 1. Refresh apt package index so we install the latest security updates
     - name: Update apt package cache
       ansible.builtin.apt:
         update_cache: true
         cache_valid_time: 3600
 
-    # 2. Install Python 3, pip, and venv for running the application cleanly
     - name: Install Python and virtual environment packages
       ansible.builtin.apt:
         name:
@@ -27,7 +22,6 @@
           - python3-venv
         state: present
 
-    # 3. Create the target directory where NetGuard will live
     - name: Create application directory
       ansible.builtin.file:
         path: "{{ app_dir }}"
@@ -36,7 +30,6 @@
         group: ubuntu
         mode: "0755"
 
-    # 4. Copy the Python application package and requirements.txt to the server
     - name: Copy application source code
       ansible.builtin.copy:
         src: ../application/
@@ -53,7 +46,6 @@
         group: ubuntu
         mode: "0644"
 
-    # 5. Install Python dependencies inside an isolated virtual environment
     - name: Install Python dependencies into virtualenv
       ansible.builtin.pip:
         requirements: "{{ app_dir }}/requirements.txt"
@@ -61,7 +53,6 @@
         virtualenv_command: python3 -m venv
       become_user: ubuntu
 
-    # 6. Write runtime environment variables without storing real secrets in Git
     - name: Configure application environment file (.env)
       ansible.builtin.copy:
         dest: "{{ app_dir }}/.env"
@@ -75,7 +66,6 @@
           FLASK_PORT=5000
           SECRET_KEY={{ app_secret_key }}
 
-    # 7. Create a systemd unit so NetGuard starts automatically on boot
     - name: Create systemd service for NetGuard
       ansible.builtin.copy:
         dest: /etc/systemd/system/netguard.service
@@ -97,7 +87,6 @@
           [Install]
           WantedBy=multi-user.target
 
-    # 8. Reload systemd, enable on boot, and start the service
     - name: Enable and start NetGuard service
       ansible.builtin.systemd:
         name: netguard
@@ -105,7 +94,6 @@
         enabled: true
         state: started
 
-    # 9. Verify the Flask /api/health endpoint responds with HTTP 200
     - name: Verify NetGuard health endpoint
       ansible.builtin.uri:
         url: http://127.0.0.1:5000/api/health
