@@ -48,7 +48,18 @@ WIFI-anomaly-detection-system/
 
 ---
 
-## 3. Running the Application Locally (Simulated vs. Live Mode)
+## 3. Configure Keys & Environment (`.env`)
+
+Copy `.env-example` to `.env` and add your AWS credentials, EC2 key pair name, SSH key path, and application `SECRET_KEY`:
+```bash
+cp .env-example .env
+```
+Before running Terraform or Ansible in your WSL2/Linux shell, load `.env` so `AWS_*`, `TF_VAR_*`, `ANSIBLE_PRIVATE_KEY_FILE`, and `SECRET_KEY` are exported:
+```bash
+set -a && source .env && set +a
+```
+
+## 4. Running the Application Locally (Simulated vs. Live Mode)
 
 ### Simulated Mode (Default — No Admin/Wi-Fi Driver Needed)
 Generates synthetic normal and attack traffic (`DoS_Flood`, `Port_Scan`, `Data_Exfil`, `Zero_Day_Burst`):
@@ -67,28 +78,29 @@ python -m application.main --mode live
 
 ---
 
-## 4. Step 1 — Provision Ubuntu Server with Terraform (AWS EC2)
+## 5. Step 1 — Provision Ubuntu Server with Terraform (AWS EC2)
 
 > **AWS Cost Note**: Default `instance_type` is `t3.micro` (AWS Free Tier eligible for 750 hrs/month on new accounts; otherwise ~$0.0104/hour). Always run `terraform destroy` after your demo to avoid charges.
 
+With `.env` loaded (`set -a && source .env && set +a`), Terraform automatically reads `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `TF_VAR_aws_region`, and `TF_VAR_key_name`:
 ```bash
 cd terraform
 terraform init
 terraform fmt
 terraform validate
-terraform plan -var="key_name=<YOUR_AWS_KEY_NAME>"
-terraform apply -var="key_name=<YOUR_AWS_KEY_NAME>"
+terraform plan
+terraform apply
 terraform output
 ```
 Note the `server_public_ip` from `terraform output`.
 
-*(To clean up later: `terraform destroy -var="key_name=<YOUR_AWS_KEY_NAME>"`)*
+*(To clean up later: `terraform destroy`)*
 
 ---
 
-## 5. Step 2 — Deploy Application with Ansible
+## 6. Step 2 — Deploy Application with Ansible
 
-1. Edit `ansible/inventory.ini` and replace `<SERVER_PUBLIC_IP>` and `~/.ssh/your-key.pem` with your EC2 IP and local private key path.
+1. Edit `ansible/inventory.ini` and replace `<SERVER_PUBLIC_IP>` with your EC2 IP (if `ANSIBLE_PRIVATE_KEY_FILE` is exported from `.env`, Ansible uses it automatically).
 2. Verify Ansible version and SSH connectivity:
    ```bash
    cd ansible
@@ -99,11 +111,11 @@ Note the `server_public_ip` from `terraform output`.
    ```bash
    ansible-playbook -i inventory.ini deploy.yml
    ```
-   This installs Python & `venv`, copies `application/`, configures `.env`, creates and starts `netguard.service` (`systemd`), and verifies `http://127.0.0.1:5000/api/health`.
+   This installs Python & `venv`, copies `application/`, writes `/opt/netguard/.env` using your exported `SECRET_KEY` and settings, creates and starts `netguard.service` (`systemd`), and verifies `http://127.0.0.1:5000/api/health`.
 
 ---
 
-## 6. Step 3 — Monitor with Nagios Core
+## 7. Step 3 — Monitor with Nagios Core
 
 Follow [nagios/README.md](nagios/README.md) on the Ubuntu server to install `nagios4` and add `nagios/netguard.cfg`:
 ```bash
@@ -122,10 +134,9 @@ Open `http://<SERVER_PUBLIC_IP>/nagios4/` to view:
 
 ---
 
-## 7. Testing
+## 8. Testing
 
 Run the Python smoke tests locally:
 ```bash
 python -m unittest discover -s application/tests -v
 ```
-See [docs/test-results.md](docs/test-results.md) and [report/project-report.md](report/project-report.md) for recorded results and INT333 viva notes.

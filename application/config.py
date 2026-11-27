@@ -106,7 +106,7 @@ MIN_SAMPLES_FOR_TRAIN   = 80    # Minimum samples before first train (must be < 
 # ─────────────────────────────────────────────
 FLASK_HOST  = os.getenv("FLASK_HOST", "0.0.0.0")
 FLASK_PORT  = int(os.getenv("FLASK_PORT", "5000"))
-SECRET_KEY  = os.getenv("SECRET_KEY", "wifi-anomaly-secret-2024")
+SECRET_KEY  = os.getenv("SECRET_KEY") or os.getenv("NETGUARD_SECRET_KEY", "wifi-anomaly-secret-2024")
 MAX_ALERTS_STORED = 200         # Keep last N alerts in memory
 
 # ─────────────────────────────────────────────
