@@ -39,7 +39,7 @@ logger = logging.getLogger("aggregator")
 app = Flask(__name__, template_folder=os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates"))
 app.config["SECRET_KEY"] = config.SECRET_KEY
 CORS(app, resources={r"/api/*": {"origins": "*"}})
-socketio = SocketIO(app, cors_allowed_origins="*", async_mode="eventlet")
+socketio = SocketIO(app, cors_allowed_origins="*", async_mode="threading")
 
 engine      = AnomalyEngine(config.ACTIVE_MODEL)
 alerts      = deque(maxlen=config.MAX_ALERTS_STORED)
@@ -178,10 +178,21 @@ def set_mode():
                 engine._windows_seen = 0
                 engine._is_trained   = False
                 engine.model         = None
+                engine._dynamic_threshold = None
                 
                 # Reset evaluation metrics too
                 engine._tp = engine._fp = engine._tn = engine._fn = 0
-                
+
+            # ── Delete stale persisted model so it cannot be reloaded on restart
+            #    with the wrong traffic distribution ──────────────────────────────
+            import glob as _glob
+            for stale in _glob.glob(os.path.join(config.MODEL_DIR, "*.pkl")):
+                try:
+                    os.remove(stale)
+                    logger.info(f"[MODE] Deleted stale model file: {stale}")
+                except Exception:
+                    pass
+
             logger.info(f"[MODE] ML buffer reset — will retrain on '{mode}' traffic.")
             recent_data.clear()
             alerts.clear()

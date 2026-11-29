@@ -31,7 +31,7 @@ def launch_aggregator():
     except ImportError:
         from aggregator import socketio, app
     logger.info(f"Aggregator starting at http://127.0.0.1:{config.FLASK_PORT}")
-    socketio.run(app, host=config.FLASK_HOST, port=config.FLASK_PORT, debug=False)
+    socketio.run(app, host=config.FLASK_HOST, port=config.FLASK_PORT, debug=False, use_reloader=False, allow_unsafe_werkzeug=True)
 
 
 def launch_edge_nodes(aggregator_url: str, n_nodes: int) -> list[EdgeNode]:

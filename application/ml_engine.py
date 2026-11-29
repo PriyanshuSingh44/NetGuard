@@ -249,6 +249,14 @@ class AnomalyEngine:
         if not os.path.exists(path):
             return
 
+        # ── If no meta file exists, we can't verify the training mode → reject ──
+        if capture_mode and not os.path.exists(meta_path):
+            logger.warning(
+                f"[ML] Skipping model '{path}' — no metadata found. "
+                f"Cannot verify it was trained on '{capture_mode}' traffic."
+            )
+            return
+
         obj = joblib.load(path)
 
         # ── Reject model if it was trained on a different capture mode ──────────
@@ -299,8 +307,15 @@ class AnomalyEngine:
             self._windows_seen += 1
             self.threshold.update(feature_vec.get("n_packets", 50))
 
-            # Trigger retraining on schedule
-            if self._windows_seen % config.RETRAIN_EVERY_N_WINDOWS == 0:
+            # Trigger retraining:
+            # • First train fires as soon as we have MIN_SAMPLES_FOR_TRAIN windows
+            # • Subsequent retrains happen every RETRAIN_EVERY_N_WINDOWS windows
+            just_hit_minimum = (self._windows_seen == config.MIN_SAMPLES_FOR_TRAIN)
+            on_schedule = (
+                self._windows_seen > config.MIN_SAMPLES_FOR_TRAIN
+                and self._windows_seen % config.RETRAIN_EVERY_N_WINDOWS == 0
+            )
+            if just_hit_minimum or on_schedule:
                 self._retrain()
 
             if not self._is_trained:
