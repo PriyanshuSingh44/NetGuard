@@ -183,6 +183,7 @@ models/
 
 # ── Terraform & SSH Keys ──────────────────────────────────────────────────────
 .terraform/
+tfplan
 *.tfstate
 *.tfstate.*
 crash.log
